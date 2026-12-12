@@ -1,0 +1,18 @@
+name: lawphil-probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe lawphil
+        run: |
+          for u in \
+            https://lawphil.net/robots.txt \
+            https://lawphil.net/judjuris/juri1990/sep1990/gr_61950_1990.html \
+            https://lawphil.net/judjuris/juri1992/aug1992/gr_94374_1992.html \
+            https://lawphil.net/judjuris/juri1988/aug1988/gr_l-34122_1988.html \
+            https://lawphil.net/judjuris/juri1982/sep1982/gr_l-39644_1982.html ; do
+            curl -sS -o /dev/null --max-time 40 -A 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36' \
+              -w "%{http_code} %{size_download} $u\n" "$u" || echo "ERR $u"
+          done
