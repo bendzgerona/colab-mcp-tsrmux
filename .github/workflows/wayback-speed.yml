@@ -1,0 +1,23 @@
+name: wayback-speed
+on: workflow_dispatch
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: parallel-small
+        run: |
+          base='https://web.archive.org/web'
+          orig='https://elibrary.judiciary.gov.ph/assets/pdf/philrep_ebooks'
+          for spec in '20250717131313:Volume_283.pdf' '20250717131303:Volume_288.pdf' '20250717131242:Volume_297.pdf' '20250717131235:Volume_301.pdf'; do
+            ts="${spec%%:*}"; f="${spec##*:}"
+            (curl -sS -o "/tmp/$f" --max-time 100 -w "$f code=%{http_code} size=%{size_download} secs=%{time_total} MBps=%{speed_download}\n" "$base/${ts}id_/$orig/$f" || true) &
+          done
+          wait
+          echo '--- heads'
+          for f in /tmp/Volume_*.pdf; do echo -n "$f "; head -c 5 "$f"; echo; done
+      - name: big-file
+        run: |
+          curl -sS -o /tmp/big.pdf --max-time 180 -w 'big code=%{http_code} size=%{size_download} secs=%{time_total} Bps=%{speed_download}\n' \
+            'https://web.archive.org/web/20250923035134id_/https://elibrary.judiciary.gov.ph/assets/pdf/philrep_ebooks/Volume_956.pdf' || true
+          ls -l /tmp/big.pdf
