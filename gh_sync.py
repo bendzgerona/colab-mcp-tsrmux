@@ -246,11 +246,11 @@ def main() -> int:
     work = json.load(open(os.path.join(root, "worklist.json")))["files"]
     names = sorted(work, key=lambda n: work[n][1])
     mine = names[SHARD::SHARDS]
-    if LIMIT:
-        mine = mine[:LIMIT]
 
     existing = list_existing()
     todo = [n for n in mine if int(existing.get(n, -1)) != work[n][1]]
+    if LIMIT:
+        todo = todo[:LIMIT]
     print(f"shard={SHARD}/{SHARDS} mine={len(mine)} existing={len(existing)} todo={len(todo)}",
           flush=True)
 
