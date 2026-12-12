@@ -63,9 +63,17 @@ def main() -> int:
         f"--scopes={args.scopes}", "--no-launch-browser",
     ]
     master, slave = pty.openpty()
+    # OAUTHLIB_RELAX_TOKEN_SCOPE: Google may return the granted scopes in a
+    # different order and add `openid`; oauthlib treats that as a fatal scope
+    # change unless this is set, which makes gcloud crash after the code is
+    # redeemed. The granted scope set is exactly what we asked for.
     proc = subprocess.Popen(
         cmd, stdin=slave, stdout=slave, stderr=slave, close_fds=True,
-        env={**os.environ, "CLOUDSDK_CORE_DISABLE_PROMPTS": "1"},
+        env={
+            **os.environ,
+            "CLOUDSDK_CORE_DISABLE_PROMPTS": "1",
+            "OAUTHLIB_RELAX_TOKEN_SCOPE": "1",
+        },
     )
     os.close(slave)
 

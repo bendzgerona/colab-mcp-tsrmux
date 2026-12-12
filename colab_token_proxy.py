@@ -34,10 +34,26 @@ import urllib.request
 
 REMOTE = os.environ.get("COLAB_MCP_URL", "https://colaboratory.googleapis.com/mcp")
 GCLOUD = shutil.which("gcloud") or "/data/data/com.termux/files/usr/bin/gcloud"
+ADC_PATH = os.environ.get(
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    os.path.expanduser("~/.config/gcloud/application_default_credentials.json"),
+)
 TOKEN_TTL = 45 * 60  # access tokens live ~60 min
 
 _token: str | None = None
 _token_at = 0.0
+
+
+def quota_project() -> str | None:
+    """The Colab API refuses ADC calls without a quota project header."""
+    project = os.environ.get("GOOGLE_CLOUD_QUOTA_PROJECT")
+    if project:
+        return project
+    try:
+        with open(ADC_PATH) as fh:
+            return json.load(fh).get("quota_project_id")
+    except (OSError, ValueError):
+        return None
 
 
 def access_token() -> str:
@@ -78,15 +94,19 @@ def access_token() -> str:
 
 def post(payload: dict) -> bytes:
     body = json.dumps(payload).encode()
+    headers = {
+        "Authorization": f"Bearer {access_token()}",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    }
+    project = quota_project()
+    if project:
+        headers["x-goog-user-project"] = project
     req = urllib.request.Request(
         REMOTE,
         data=body,
         method="POST",
-        headers={
-            "Authorization": f"Bearer {access_token()}",
-            "Content-Type": "application/json",
-            "Accept": "application/json, text/event-stream",
-        },
+        headers=headers,
     )
     with urllib.request.urlopen(req, timeout=300) as resp:
         return resp.read()

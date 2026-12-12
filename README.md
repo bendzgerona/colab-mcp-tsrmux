@@ -25,6 +25,12 @@ Its tools also need a token carrying the
 
 Requirements: `gcloud`, `python3`, OpenCode.
 
+The Colab API must be enabled in the quota project that ADC bills to:
+
+```sh
+gcloud services enable colaboratory.googleapis.com --project=<your-project>
+```
+
 ### 1. Log in headlessly
 
 On a desktop with a browser:
@@ -101,4 +107,10 @@ A token without the Colaboratory scope returns
 - The proxy forwards server notifications as well as responses, so tools that
   stream progress work.
 - gcloud access tokens last ~60 minutes; the proxy refreshes at 45 minutes.
+- The proxy reads `quota_project_id` from the ADC file and sends it as
+  `x-goog-user-project`; the Colab API rejects ADC calls without it. Override
+  with `GOOGLE_CLOUD_QUOTA_PROJECT`.
+- `adc_login.py` sets `OAUTHLIB_RELAX_TOKEN_SCOPE=1` because Google returns the
+  granted scopes in a different order plus `openid`, which oauthlib otherwise
+  treats as a fatal scope change after the code has already been redeemed.
 - `COLAB_MCP_URL` overrides the endpoint.
