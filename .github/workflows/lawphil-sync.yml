@@ -1,0 +1,48 @@
+name: lawphil-sync
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "active shards (1-10)"
+        default: "10"
+      workers:
+        description: "parallel fetches per job"
+        default: "2"
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: lawphil-sync-${{ matrix.shard }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate
+        id: gate
+        run: |
+          if [ "${{ matrix.shard }}" -ge "${{ inputs.shards }}" ]; then
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.active == 'true'
+        with:
+          python-version: "3.12"
+      - name: Install requests
+        if: steps.gate.outputs.active == 'true'
+        run: pip install --quiet requests
+      - name: Sync shard
+        if: steps.gate.outputs.active == 'true'
+        env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ inputs.shards }}
+          WORKERS: ${{ inputs.workers }}
+        run: python3 gh_lawphil.py
